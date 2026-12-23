@@ -7,7 +7,7 @@ import { wgeo, armsMat } from './arms.js';
 import { GB, M as MT } from './geo.js';
 import { M } from './rigs.js';
 import { PROPS } from './models/props.js';
-import { WEAPONS, ITEMS, AFFIX, CARDS, ABIL, SLOTS, RES, STAT_NAMES, xpNeed } from './data.js';
+import { WEAPONS, ITEMS, AFFIX, CARDS, ABIL, SLOTS, RES, STAT_NAMES, xpNeed, STAT_UNIT } from './data.js';
 import { clamp, lerp, smooth, damp, dampAng, angDiff, hyp, rr, R, pick, TAU, weighted } from './util.js';
 import { T } from './fx.js';
 
@@ -78,7 +78,9 @@ export class Player {
   can(cost) { for (const k in cost) if (this.res[k] < cost[k]) return false; return true; }
   pay(cost) { if (!this.can(cost)) return false; for (const k in cost) this.res[k] -= cost[k]; return true; }
   give(it) { if (this.inv.length >= 24) { this.g.UI.toast('Inventory full', 'bad'); return false; } this.inv.push(it); this.g.UI.itemToast(it); return true; }
-  equip(it, slot) { slot ||= ITEMS[it.k].slot === 'acc' ? (this.eq.acc1 && !this.eq.acc2 ? 'acc2' : 'acc1') : ITEMS[it.k].slot; const old = this.eq[slot]; this.inv = this.inv.filter(i => i !== it); if (old) this.inv.push(old); this.eq[slot] = it; this.recalc(); this.dress(); this.g.A.play('equip'); }
+  /** where an item goes when it is put on: an accessory takes the free place, or the place of the weaker one */
+  slotFor(it) { const k = ITEMS[it.k].slot, { acc1, acc2 } = this.eq; return k !== 'acc' ? k : !acc1 ? 'acc1' : !acc2 ? 'acc2' : worth(acc2) < worth(acc1) ? 'acc2' : 'acc1'; }
+  equip(it, slot) { slot ||= this.slotFor(it); const old = this.eq[slot]; this.inv = this.inv.filter(i => i !== it); if (old) this.inv.push(old); this.eq[slot] = it; this.recalc(); this.dress(); this.g.A.play('equip'); }
   unequip(slot) { if (!this.eq[slot] || this.inv.length >= 24) return; this.inv.push(this.eq[slot]); delete this.eq[slot]; this.recalc(); this.dress(); this.g.A.play('equip'); }
   salvage(it) { this.inv = this.inv.filter(i => i !== it); const n = 4 + it.r * 5; this.add('scrap', n); if (it.r > 0) this.add('metal', it.r * 4); if (it.r > 1) this.add('elec', it.r); if (it.r > 2) this.add('rare', it.r - 2); this.g.A.play('salvage'); }
   takeWeapon(k) { if (!this.weps.includes(k)) { if (this.weps.length >= 5) this.weps.splice(this.weps.findIndex((w, i) => i !== this.wi), 1); this.weps.push(k); } this.wi = this.weps.indexOf(k); this.tool = null; this.arm(); }
@@ -211,3 +213,9 @@ export function rollItem(minR = 0, luck = 0, slot) {
   const w = [100, 46, 20, 6.5, 1.3].map((v, i) => i < minR ? 0 : v * (1 + luck * i * .7)); const r = weighted(w.map((v, i) => [i, v])); const c = Object.keys(ITEMS).filter(k => ITEMS[k].min <= r && k !== 'worn' && (!slot || ITEMS[k].slot === slot)), k = pick(c), I = ITEMS[k], m = 1 + (r - I.min) * .42, st = {}; for (const q in I.st) st[q] = I.st[q] * m; let n = r, name = I.n; const pool = [...AFFIX]; for (let i = 0; i < n; i++) { const a = pool.splice(R() * pool.length | 0, 1)[0]; st[a[0]] = (st[a[0]] || 0) + a[1] * rr(.8, 1.3) * (1 + r * .22); if (i === 0) name += ' ' + a[2]; } if (r === 4) name = pick(['Last Light ', 'Tidebound ', 'Saint Elmo’s ', 'Widowmaker ', 'Drowned King’s ']) + I.n; for (const q in st) st[q] = +st[q].toFixed(q === 'hp' || q === 'thorns' ? 0 : 3); return { k, n: name, r, st, id: Math.random().toString(36).slice(2, 9) };
 }
 export const statLine = (k, v) => { const [n, t] = STAT_NAMES[k] || [k, 0], a = Math.abs(v), s = v < 0 ? '−' : '+'; if (t === 3) return n; if (t === -2) return `−${Math.round(a * 100)}% ${n}`; return t === 2 ? `${s}${+(a * 100).toFixed(a < .1 ? 1 : 0)}% ${n}` : `${s}${+a.toFixed(1)} ${n}`; };
+/** one number for a whole item, in points of STAT_UNIT */
+export const worth = it => { let n = 0; for (const k in it?.st) n += it.st[k] / (STAT_UNIT[k] || 1); return n; };
+/** 1: better than the worn one, -1: worse, 0: about even */
+export const verdict = (it, eq) => { const a = worth(it), b = worth(eq), d = a - b; return Math.abs(d) <= .05 * Math.max(Math.abs(a), Math.abs(b)) ? 0 : Math.sign(d); };
+/** every stat that differs or is shared: { k, v: new value, d: change, txt: the change in words }. d > 0 is always good for the wearer */
+export const compare = (it, eq) => { const keys = [...new Set([...Object.keys(it.st), ...Object.keys(eq?.st || {})])]; return keys.map(k => { const t = STAT_NAMES[k]?.[1] ?? 0, v = it.st[k] || 0, pc = Math.abs(t) === 2, u = pc ? 100 : 1; let d = v - (eq?.st[k] || 0); const a = +(Math.abs(d) * u).toFixed(pc ? (Math.abs(d) < .1 ? 1 : 0) : 1); if (!a) d = 0; return { k, v, d, txt: !d ? 'same' : t === 3 ? (d > 0 ? 'new' : 'lost') : t === -2 ? `${a}% ${d > 0 ? 'shorter' : 'longer'}` : `${d > 0 ? '+' : '−'}${a}${pc ? '%' : ''}` }; }); };

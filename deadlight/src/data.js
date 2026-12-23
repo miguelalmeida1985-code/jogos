@@ -36,6 +36,9 @@ export const ITEMS = {
 };
 export const AFFIX = [['dmg', .05, 'of Ruin'], ['crit', .035, 'of Precision'], ['hp', 12, 'of Vigor'], ['spd', .03, 'of Haste'], ['aspd', .045, 'of Frenzy'], ['armor', .025, 'of Warding'], ['regen', .35, 'of Mending'], ['loot', .08, 'of Fortune'], ['xp', .06, 'of Insight'], ['steal', .01, 'of Hunger'], ['fire', .06, 'of Embers'], ['poison', .06, 'of Venom'], ['shock', .06, 'of Storms'], ['critD', .15, 'of Malice'], ['gather', .1, 'of the Forager'], ['area', .06, 'of Reach']];
 
+// how much of a stat is worth one point when two items are weighed against each other: what one common affix gives
+export const STAT_UNIT = { ...Object.fromEntries(AFFIX.map(([k, v]) => [k, v])), melee: .07, gun: .07, heavyRes: .2, dodge: .12, cdr: .1, magnet: .3, night: .6, tDmg: .08, tRate: .08, wall: .1, thorns: 20, shockDodge: .5, boom: .05, chain: 1, ricochet: 1, pierce: 1, proj: .5 };
+
 // k: stat|weapon|ability; add: per-level stats. art: emblem or weapon model.
 export const CARDS = [
   { id: 'edge', n: 'Whetstone', r: 0, max: 8, add: { dmg: .12 }, art: 'axe' }, { id: 'haste', n: 'Quick Hands', r: 0, max: 6, add: { aspd: .1 }, art: 'watch' }, { id: 'heart', n: 'Stout Heart', r: 0, max: 8, add: { hp: 20 }, art: 'heart', heal: 20 }, { id: 'boots', n: 'Fleet Foot', r: 0, max: 5, add: { spd: .07 }, art: 'boot' },

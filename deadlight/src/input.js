@@ -1,0 +1,19 @@
+// Keyboard, mouse and gamepad folded into one per-frame state.
+import { clamp, hyp } from './util.js';
+export class Input {
+  constructor(cv) {
+    this.k = new Set(); this.hit = new Set(); this.mb = [0, 0, 0]; this.mh = [0, 0, 0]; this.px = innerWidth / 2; this.py = innerHeight / 2; this.wheel = 0; this.drag = 0; this.pad = null; this.usingPad = false; this.ph = []; this.wx = 0; this.wz = 1; this.aim = 0; this.ab = []; this.enabled = true;
+    const typing = e => e.target.tagName === 'INPUT' && e.target.type === 'text';
+    addEventListener('keydown', e => { if (typing(e)) return; if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'AltLeft'].includes(e.code)) e.preventDefault(); if (!e.repeat) this.hit.add(e.code); this.k.add(e.code); this.usingPad = false; }); addEventListener('keyup', e => this.k.delete(e.code)); addEventListener('blur', () => { this.k.clear(); this.mb.fill(0); });
+    cv.addEventListener('pointerdown', e => { this.mb[e.button] = 1; this.mh[e.button] = 1; this.px = e.clientX; this.py = e.clientY; cv.setPointerCapture?.(e.pointerId); this.usingPad = false; if (e.button === 1) e.preventDefault(); }); addEventListener('pointerup', e => { this.mb[e.button] = 0; }); addEventListener('pointermove', e => { if (this.mb[1]) this.drag += e.movementX || 0; this.px = e.clientX; this.py = e.clientY; if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) this.usingPad = false; }); cv.addEventListener('wheel', e => { this.wheel += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false }); addEventListener('contextmenu', e => e.preventDefault());
+  }
+  key(c) { return this.k.has(c); } tap(c) { return this.hit.has(c); }
+  // yaw: camera heading; g: game, for the ground cursor
+  frame(yaw, P, ground) {
+    const K = c => this.k.has(c) ? 1 : 0, T = c => this.hit.has(c); let x = K('KeyD') + K('ArrowRight') - K('KeyA') - K('ArrowLeft'), y = K('KeyS') + K('ArrowDown') - K('KeyW') - K('ArrowUp'); const p = this.pad = [...(navigator.getGamepads?.() || [])].find(q => q && q.connected && q.mapping === 'standard') || null; const B = i => p?.buttons[i]?.pressed, H = i => B(i) && !this.ph[i]; let ax = 0, ay = 0; if (p) { const d = v => Math.abs(v) < .18 ? 0 : v; const lx = d(p.axes[0]), ly = d(p.axes[1]); ax = d(p.axes[2]); ay = d(p.axes[3]); if (lx || ly || ax || ay || p.buttons.some(b => b.pressed)) this.usingPad = true; if (this.usingPad) { x = lx || x; y = ly || y; } }
+    const c = Math.cos(yaw), s = Math.sin(yaw); this.mx = x * c + y * s; this.mz = -x * s + y * c; const on = this.enabled;
+    if (this.usingPad) { if (hyp(ax, ay) > .3) { const X = ax * c + ay * s, Z = -ax * s + ay * c; this.aim = Math.atan2(X, Z); } else if (hyp(this.mx, this.mz) > .2) this.aim = Math.atan2(this.mx, this.mz); const r = this.build ? 4 : 7; this.wx = P.x + Math.sin(this.aim) * r; this.wz = P.z + Math.cos(this.aim) * r; } else { ground(this); this.aim = Math.atan2(this.wx - P.x, this.wz - P.z); }
+    this.fire = on && !!(this.mb[0] || B(7)); this.click = on && !!(this.mh[0] || H(7)); this.heavy = on && !!(this.mb[2] || B(6)); this.rclick = on && !!(this.mh[2] || H(1)); this.dodge = T('Space') || H(0); this.sprint = K('ShiftLeft') || K('ShiftRight') || B(10); this.use = !!(K('KeyE') || B(2)); this.useHit = T('KeyE') || H(2); this.swap = T('KeyQ') || H(5) ? 1 : H(4) ? -1 : 0; this.eat = T('KeyH') || H(13); this.bld = T('KeyB') || H(3); this.inv = T('KeyI') || T('Tab') || H(8); this.map = T('KeyM'); this.esc = T('Escape') || T('KeyP') || H(9); this.rot = T('KeyR'); this.repair = !!K('KeyR'); this.guard = on && !!K('KeyC'); this.zoom = this.wheel + (B(12) ? -.25 : 0); this.camRot = (K('KeyX') - K('KeyZ')) + (this.usingPad && B(11) ? 1 : 0); this.dragX = this.drag; this.ab = [0, 1, 2, 3, 4, 5].map(i => T('Digit' + (i + 1)) || (i < 2 && H([14, 15][i]))); this.ph = p ? p.buttons.map(b => b.pressed) : [];
+  }
+  end() { this.hit.clear(); this.mh.fill(0); this.wheel = 0; this.drag = 0; }
+}

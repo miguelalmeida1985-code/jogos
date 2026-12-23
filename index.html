@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deadlight e Stormkeep: dois jogos de browser</title>
+<meta name="description" content="Dois jogos 3D para jogar no browser: Deadlight, sobrevivência com zombies, e Stormkeep, tower defense.">
+<meta name="theme-color" content="#0a0d16">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0d16'/%3E%3Cpath d='M16 4l7 12-7 12-7-12z' fill='%23f7a546'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@800&display=swap">
+<style>
+/* Hallmark · genre: atmospheric · theme: custom, from the two games · shape: split hero, one screen · signature: the light each game defends, in its own render */
+/* critique: one idea, two real captures, each title in its game's face */
+@font-face { font-family: "Saira"; src: url("stormkeep/fonts/saira-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Saira"; src: url("stormkeep/fonts/saira-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Metamorphous"; src: url("stormkeep/fonts/metamorphous.woff2") format("woff2"); font-display: swap; }
+:root {
+  --ink: #0a0d16;
+  --paper: #f3ecdc;
+  --soft: #cfd2dc;
+  --amber: #f7a546;
+  --amber-hi: #ffbd70;
+  --cyan: #74dcf7;
+  --cyan-hi: #a5eafc;
+  --shade: rgb(10 13 22 / .92);
+  --shade-mid: rgb(10 13 22 / .62);
+  --clear: rgb(10 13 22 / 0);
+  --body: "Saira", system-ui, sans-serif;
+  --stencil: "Big Shoulders Stencil Display", "Saira", sans-serif;
+  --rune: "Metamorphous", Georgia, serif;
+  --gutter: clamp(1.25rem, 3.5vw, 3.5rem);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; overflow-x: clip; }
+body { min-height: 100svh; display: flex; flex-direction: column; background: var(--ink); color: var(--paper); font: 400 1.0625rem/1.5 var(--body); }
+h1, h2, p { margin: 0; }
+header { padding: 1.25rem var(--gutter); }
+h1 { font-size: clamp(1.25rem, 2vw, 1.625rem); font-weight: 600; line-height: 1.25; text-wrap: balance; }
+main { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.game { --accent: var(--amber); --accent-hi: var(--amber-hi); position: relative; isolation: isolate; overflow: clip; min-height: 32rem; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: .75rem; padding: var(--gutter); }
+.game.storm { --accent: var(--cyan); --accent-hi: var(--cyan-hi); }
+.game img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 62% 50%; }
+.storm img { object-position: 32% 50%; }
+.game::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, var(--shade) 8%, var(--shade-mid) 34%, var(--clear) 62%); }
+h2 { min-width: 0; max-width: 100%; overflow-wrap: break-word; font-weight: 400; }
+.dead h2 { font: 800 clamp(3.75rem, 8vw, 7.5rem)/1.02 var(--stencil); }
+.storm h2 { font: 400 clamp(2.75rem, 6vw, 5.75rem)/1 var(--rune); }
+.game p { max-width: 34ch; color: var(--soft); }
+.play { margin-top: .5rem; display: inline-flex; align-items: center; min-height: 3rem; padding: .625rem 1.5rem; border-radius: 4px; background: var(--accent); color: var(--ink); font-weight: 600; text-decoration: none; transition: background-color .15s; }
+.play::after { content: ""; position: absolute; inset: 0; }
+.game:hover .play { background: var(--accent-hi); }
+.play:active { background: var(--paper); }
+.play:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
+footer { padding: 1rem var(--gutter); color: var(--soft); font-size: .9375rem; }
+@media (max-width: 44rem) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  .game { min-height: 27rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .play { transition: none; }
+}
+</style>
+</head>
+<body>
+<header><h1>Dois jogos, duas luzes para defender</h1></header>
+<main>
+  <section class="game dead">
+    <img src="img/deadlight.webp" width="1280" height="800" alt="Um sobrevivente junto à fogueira, com um farol aceso e zombies diante da paliçada">
+    <h2>Deadlight</h2>
+    <p>Constrói a base de dia. À noite, defende o farol das hordas de zombies.</p>
+    <a class="play" href="deadlight/">Jogar Deadlight</a>
+  </section>
+  <section class="game storm">
+    <img src="img/stormkeep.webp" width="1280" height="800" alt="Um cristal luminoso sobre uma fortaleza em ruínas, à chuva, com um caminho de pedra">
+    <h2>Stormkeep</h2>
+    <p>Ergue torres ao longo do caminho e mantém o farol aceso durante vinte vagas.</p>
+    <a class="play" href="stormkeep/">Jogar Stormkeep</a>
+  </section>
+</main>
+<footer>Os jogos estão em inglês e correm melhor num computador com placa gráfica.</footer>
+</body>
+</html>

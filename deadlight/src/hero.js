@@ -64,7 +64,7 @@ export class Body {
   fk() { const { sk, L, G, P } = this, hip = sk.ix.pelvis; for (const i of this.order) { const p = sk.par[i], g = G[i].fromArray(L, i * 4).normalize(); if (i === hip) P[i].fromArray(this.pose.r); else if (p < 0) P[i].fromArray(sk.head, i * 3); else { P[i].fromArray(sk.off, i * 3).applyQuaternion(G[p]).add(P[p]); g.premultiply(G[p]); } } }
   setG(b, q) { const p = this.sk.par[b]; qd.copy(this.G[p]).invert().multiply(q).toArray(this.L, b * 4); }
   /** S: {x,y,z,yaw,vx,vz, aim, stance, stanceW, act:{clip,t,w,legs,full}, two, gun, gunW, kick, spin, off, sprint} */
-  step(dt, S) {
+  step(dt, S, again) {
     this.heavyTurn(dt, S); const sk = this.sk, A = S.act, an = this.an ||= new HeroAnim(this.cl, sk); this.time += dt; const o = this.pose.copy(an.update(dt, S)); this.v = an.v;
     // spread over the full skeleton, hands closed as the weapon needs
     const L = this.L; L.fill(0); for (let q = 3; q < L.length; q += 4) L[q] = 1; for (let q = 0; q < NB; q++) for (let c = 0; c < 4; c++) L[sk.body[q] * 4 + c] = o.q[q * 4 + c]; const gR = S.gripR ?? 1, gL = S.gripL ?? 0; for (const b in this.fz) { const f = this.fz[b], l = sk.names[b].endsWith('_l'), w = l ? gL : gR; for (let c = 0; c < 4; c++) L[b * 4 + c] = lerp(f[c], f[(l ? 8 : 4) + c], w); } this.fk(); an.solve(this, S);
@@ -82,7 +82,14 @@ export class Body {
     // a free left hand holds the wound
     this.clutch = damp(this.clutch || 0, S.weak && !T && !(S.gripL > .5) && (!A || A.id.startsWith('calm')) ? clamp(S.weak * 1.3) * (1 - smooth(3.4, 5.4, an.v) * .6) : 0, 6, dt); if (this.clutch > .01) { const c = ix.spine_01, q = qd.copy(this.G[c]), tp = va.set(.145, .03, .28).applyQuaternion(q).add(this.P[c]).clone(), hq = q.clone().multiply(this.palm ||= this.flat()); this.reach(ix.upperarm_l, ix.lowerarm_l, hL, tp, hq, this.clutch); }
     // world matrices for whatever the hands carry
-    const Bm = this.base.makeRotationY(S.yaw + (S.spin || 0)); Bm.setPosition(S.x + (S.ox || 0), S.y + (S.oy || 0), S.z + (S.oz || 0)); this.hr.compose(wp, wq, ONE).premultiply(Bm); this.hl.compose(vb.fromArray(sl.p).applyQuaternion(this.G[hL]).add(this.P[hL]), qa.copy(this.G[hL]).multiply(qc.fromArray(sl.q)), ONE).premultiply(Bm); this.soft(dt, S, Bm); this.upload();
+    const Bm = this.base.makeRotationY(S.yaw + (S.spin || 0)); Bm.setPosition(S.x + (S.ox || 0), S.y + (S.oy || 0), S.z + (S.oz || 0)); this.hr.compose(wp, wq, ONE).premultiply(Bm); this.hl.compose(vb.fromArray(sl.p).applyQuaternion(this.G[hL]).add(this.P[hL]), qa.copy(this.G[hL]).multiply(qc.fromArray(sl.q)), ONE).premultiply(Bm); this.soft(dt, S, Bm); if (!again && !this.sound()) { this.mend(S); return this.step(dt, S, 1); } this.upload();
+  }
+  /** a single broken number would travel through the springs from frame to frame and hide him for good */
+  sound() { let n = this.lag.value.x + this.lag.value.y + this.lag.value.z; for (const v of this.bk) n += v; for (const v of this.base.elements) n += v; for (const p of this.P) n += p.x + p.y + p.z; return Number.isFinite(n); }
+  /** forget everything that is carried over from earlier frames and stand up afresh */
+  mend(S) {
+    for (const k in S) if (typeof S[k] === 'number' && !Number.isFinite(S[k])) S[k] = k === 'gaze' ? undefined : 0;
+    this.an = null; this.yx = undefined; this.v = this.yv = this.aw = this.hang = this.tw = this.ik = this.clutch = 0; this.lag.value.set(0, 0, 0); this.pv.set(0, 0, 0); this.bk.fill(0); this.pp = this.c0 = this.q0 = null; for (const t of this.tails) t.on = 0;
   }
   /** rotation that lays the left hand flat on the belly, fingers across, from the way the hand points in the rest pose */
   flat() {
